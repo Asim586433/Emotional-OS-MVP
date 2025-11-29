@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emotional OS MVP</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            padding: 30px 0;
+            color: white;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+        }
+        
+        .input-panel {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .output-panel {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        h2 {
+            color: #1a2a6c;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            border-bottom: 2px solid #fdbb2d;
+            padding-bottom: 10px;
+        }
+        
+        textarea {
+            width: 100%;
+            height: 150px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            resize: vertical;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #1a2a6c;
+            box-shadow: 0 0 0 3px rgba(26, 42, 108, 0.2);
+        }
+        
+        button {
+            background: linear-gradient(to right, #1a2a6c, #b21f1f);
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 20px;
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 7px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        button:active {
+            transform: translateY(1px);
+        }
+        
+        .analysis-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .analysis-box {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        .analysis-title {
+            font-weight: 600;
+            color: #1a2a6c;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+        
+        .analysis-value {
+            font-size: 1.1rem;
+            color: #333;
+        }
+        
+        .visualization {
+            height: 200px;
+            margin-top: 20px;
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        .response-box {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            flex-grow: 1;
+            overflow-y: auto;
+            min-height: 200px;
+            line-height: 1.6;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .loader {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #1a2a6c;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            color: #b21f1f;
+            background: rgba(178, 31, 31, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            display: none;
+        }
+        
+        footer {
+            text-align: center;
+            color: white;
+            margin-top: 30px;
+            padding: 20px;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Emotional OS MVP</h1>
+            <p class="subtitle">An AI-powered system that analyzes emotional content and provides emotionally intelligent responses</p>
+        </header>
+        
+        <div class="dashboard">
+            <div class="panel input-panel">
+                <h2>Input Your Text</h2>
+                <textarea id="inputText" placeholder="Describe your thoughts, feelings, or experiences..."></textarea>
+                <button id="analyzeBtn">Analyze & Generate Response</button>
+                
+                <div class="loading" id="loadingIndicator">
+                    <div class="loader"></div>
+                    <p>Processing your emotions and generating response...</p>
+                </div>
+                
+                <div class="error" id="errorMessage">
+                    There was an error processing your request. Please try again.
+                </div>
+                
+                <h2>Emotional Analysis</h2>
+                <div class="analysis-container">
+                    <div class="analysis-box">
+                        <div class="analysis-title">WORLD (Context)</div>
+                        <div class="analysis-value" id="worldValue">-</div>
+                    </div>
+                    <div class="analysis-box">
+                        <div class="analysis-title">LIFE (Intensity)</div>
+                        <div class="analysis-value" id="lifeValue">-</div>
+                    </div>
+                    <div class="analysis-box">
+                        <div class="analysis-title">TIME (Movement)</div>
+                        <div class="analysis-value" id="timeValue">-</div>
+                    </div>
+                    <div class="analysis-box">
+                        <div class="analysis-title">PERSON (Pattern)</div>
+                        <div class="analysis-value" id="personValue">-</div>
+                    </div>
+                </div>
+                
+                <div class="analysis-box">
+                    <div class="analysis-title">STORY (Meaning)</div>
+                    <div class="analysis-value" id="storyValue">-</div>
+                </div>
+                
+                <h2>Emotional Visualization</h2>
+                <div class="visualization">
+                    <canvas id="emotionChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="panel output-panel">
+                <h2>Emotionally Intelligent Response</h2>
+                <div class="response-box" id="responseOutput">
+                    Your emotionally analyzed response will appear here after processing.
+                </div>
+                
+                <h2>Emotional JSON Data</h2>
+                <div class="response-box">
+                    <pre id="jsonOutput">Emotional analysis data will be displayed here in JSON format.</pre>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>Emotional OS MVP Demo | Built for Enterprise Pilot Programs</p>
+        </footer>
+    </div>
+
+    <script>
+        // DOM Elements
+        const inputText = document.getElementById('inputText');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const errorMessage = document.getElementById('errorMessage');
+        const responseOutput = document.getElementById('responseOutput');
+        const jsonOutput = document.getElementById('jsonOutput');
+        
+        // Emotional analysis elements
+        const worldValue = document.getElementById('worldValue');
+        const lifeValue = document.getElementById('lifeValue');
+        const timeValue = document.getElementById('timeValue');
+        const personValue = document.getElementById('personValue');
+        const storyValue = document.getElementById('storyValue');
+        
+        // Initialize emotion chart
+        const emotionCtx = document.getElementById('emotionChart').getContext('2d');
+        const emotionChart = new Chart(emotionCtx, {
+            type: 'bar',
+            data: {
+                labels: ['WORLD', 'LIFE', 'TIME', 'PERSON', 'STORY'],
+                datasets: [{
+                    label: 'Emotional Analysis',
+                    data: [0, 0, 0, 0, 0],
+                    backgroundColor: [
+                        'rgba(26, 42, 108, 0.7)',
+                        'rgba(178, 31, 31, 0.7)',
+                        'rgba(253, 187, 45, 0.7)',
+                        'rgba(75, 192, 192, 0.7)',
+                        'rgba(153, 102, 255, 0.7)'
+                    ],
+                    borderColor: [
+                        'rgba(26, 42, 108, 1)',
+                        'rgba(178, 31, 31, 1)',
+                        'rgba(253, 187, 45, 1)',
+                        'rgba(75, 192, 192, 1)',
+                        'rgba(153, 102, 255, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: {
+                            callback: function(value) {
+                                return value + '%';
+                            }
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    title: {
+                        display: true,
+                        text: 'Emotional Analysis Score',
+                        font: {
+                            size: 14
+                        }
+                    }
+                }
+            }
+        });
+        
+        // Emotional analysis logic
+        function analyzeEmotions(text) {
+            // Simplified emotional analysis based on text content
+            const words = text.toLowerCase().split(/\s+/);
+            const wordCount = words.length;
+            
+            // WORLD: Context tagging based on keywords
+            const contextWords = ['work', 'home', 'family', 'friends', 'school', 'relationship', 'job'];
+            let contextScore = 0;
+            words.forEach(word => {
+                if (contextWords.includes(word)) contextScore++;
+            });
+            const world = Math.min(100, Math.round((contextScore / wordCount) * 200));
+            
+            // LIFE: Emotional intensity based on emotional words
+            const emotionalWords = ['happy', 'sad', 'angry', 'excited', 'frustrated', 'anxious', 'calm', 'stressed'];
+            let emotionScore = 0;
+            words.forEach(word => {
+                if (emotionalWords.includes(word)) emotionScore++;
+            });
+            const life = Math.min(100, Math.round((emotionScore / wordCount) * 150));
+            
+            // TIME: Emotional movement based on time-related words
+            const timeWords = ['tomorrow', 'yesterday', 'soon', 'later', 'before', 'after', 'now', 'then'];
+            let timeScore = 0;
+            words.forEach(word => {
+                if (timeWords.includes(word)) timeScore++;
+            });
+            const time = Math.min(100, Math.round((timeScore / wordCount) * 200));
+            
+            // PERSON: Personality pattern based on personal pronouns
+            const personalWords = ['i', 'me', 'my', 'mine', 'you', 'your', 'we', 'our'];
+            let personalScore = 0;
+            words.forEach(word => {
+                if (personalWords.includes(word)) personalScore++;
+            });
+            const person = Math.min(100, Math.round((personalScore / wordCount) * 150));
+            
+            // STORY: Meaning extraction based on sentence structure
+            const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 0);
+            const avgSentenceLength = sentences.length > 0 ? 
+                sentences.reduce((sum, sentence) => sum + sentence.split(/\s+/).length, 0) / sentences.length : 0;
+            const story = Math.min(100, Math.round(avgSentenceLength * 5));
+            
+            return {
+                WORLD: world,
+                LIFE: life,
+                TIME: time,
+                PERSON: person,
+                STORY: story
+            };
+        }
+        
+        // Generate emotionally intelligent response
+        function generateResponse(text, emotions) {
+            // This would normally call an LLM API, but we'll simulate it for the demo
+            const emotionalTone = emotions.LIFE > 70 ? 'intense' : 
+                                emotions.LIFE > 40 ? 'moderate' : 'calm';
+            
+            const contextFocus = emotions.WORLD > 60 ? 'context-rich' : 
+                               emotions.WORLD > 30 ? 'moderately contextual' : 'general';
+            
+            const responseTemplates = {
+                intense: [
+                    "I can sense the intensity in your words. It's clear this situation matters deeply to you. Let's explore what's at the heart of these strong emotions.",
+                    "The emotional weight in your message is palpable. Strong feelings often point to important values or unmet needs worth examining.",
+                    "I notice the powerful emotions coming through. These intense feelings can be guides to understanding what truly matters to you."
+                ],
+                moderate: [
+                    "Thank you for sharing this with me. I can see there are meaningful emotions here that deserve attention and understanding.",
+                    "Your words convey a thoughtful perspective. Let's explore these feelings together to gain more clarity.",
+                    "I appreciate you expressing these emotions. They seem to reflect an important aspect of your experience worth examining."
+                ],
+                calm: [
+                    "You've expressed yourself with thoughtful clarity. Let's explore these reflections further to understand their significance.",
+                    "Thank you for sharing these reflections. There's a contemplative quality to your words that suggests depth of understanding.",
+                    "Your calm expression of these thoughts shows meaningful self-awareness. Let's explore what insights we can draw from them."
+                ]
+            };
+            
+            const template = responseTemplates[emotionalTone];
+            const randomResponse = template[Math.floor(Math.random() * template.length)];
+            
+            return `${randomResponse} This appears to be a ${contextFocus} situation with ${emotionalTone} emotional tones.`;
+        }
+        
+        // Format emotional JSON
+        function formatEmotionalJSON(emotions, text) {
+            return JSON.stringify({
+                input_text: text,
+                emotional_analysis: emotions,
+                timestamp: new Date().toISOString(),
+                emotional_os_version: "MVP 1.0"
+            }, null, 2);
+        }
+        
+        // Update UI with emotional analysis
+        function updateUI(emotions, response, jsonData) {
+            // Update analysis values
+            worldValue.textContent = `${emotions.WORLD}%`;
+            lifeValue.textContent = `${emotions.LIFE}%`;
+            timeValue.textContent = `${emotions.TIME}%`;
+            personValue.textContent = `${emotions.PERSON}%`;
+            storyValue.textContent = `${emotions.STORY}%`;
+            
+            // Update chart
+            emotionChart.data.datasets[0].data = [
+                emotions.WORLD,
+                emotions.LIFE,
+                emotions.TIME,
+                emotions.PERSON,
+                emotions.STORY
+            ];
+            emotionChart.update();
+            
+            // Update response
+            responseOutput.textContent = response;
+            
+            // Update JSON
+            jsonOutput.textContent = jsonData;
+        }
+        
+        // Main analysis function
+        function performAnalysis() {
+            const text = inputText.value.trim();
+            
+            if (!text) {
+                errorMessage.textContent = "Please enter some text to analyze.";
+                errorMessage.style.display = 'block';
+                return;
+            }
+            
+            // Hide error, show loading
+            errorMessage.style.display = 'none';
+            loadingIndicator.style.display = 'block';
+            analyzeBtn.disabled = true;
+            
+            // Simulate API call delay
+            setTimeout(() => {
+                try {
+                    // Perform emotional analysis
+                    const emotions = analyzeEmotions(text);
+                    
+                    // Generate response
+                    const response = generateResponse(text, emotions);
+                    
+                    // Format JSON
+                    const jsonData = formatEmotionalJSON(emotions, text);
+                    
+                    // Update UI
+                    updateUI(emotions, response, jsonData);
+                    
+                } catch (error) {
+                    errorMessage.textContent = "Analysis failed. Please try again.";
+                    errorMessage.style.display = 'block';
+                } finally {
+                    // Hide loading, enable button
+                    loadingIndicator.style.display = 'none';
+                    analyzeBtn.disabled = false;
+                }
+            }, 2000);
+        }
+        
+        // Event listeners
+        analyzeBtn.addEventListener('click', performAnalysis);
+        
+        // Initialize with sample text
+        window.addEventListener('DOMContentLoaded', () => {
+            inputText.value = "I've been feeling a bit overwhelmed with work lately. There's so much to do and I'm not sure where to start. I wish I had more time to focus on what really matters.";
+        });
+    </script>
+</body>
+</html>
